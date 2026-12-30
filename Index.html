@@ -1,0 +1,298 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kalpa Gallery">
+    <title>Kalpa Gallery</title>
+    <link id="pwa-manifest" rel="manifest" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-zinc-950/90 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-purple-600 flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-images text-white text-sm"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base leading-tight">Kalpa Gallery</h1>
+                <p id="photo-count" class="text-[11px] text-zinc-400">0 Photos Saved</p>
+            </div>
+        </div>
+
+        <!-- 3-Dot Menu Container -->
+        <div class="relative flex items-center gap-2">
+            <!-- Quick Add Photo Button -->
+            <button onclick="document.getElementById('file-input').click()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-xs sm:text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition shadow-lg">
+                <i class="fa-solid fa-plus"></i>
+                <span class="hidden sm:inline">Add Photo</span>
+            </button>
+
+            <!-- 3-Dot Button -->
+            <button onclick="toggleMenu(event)" title="Menu" class="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-200 transition active:scale-95">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+
+            <!-- Dropdown Menu -->
+            <div id="dropdown-menu" class="hidden absolute right-0 top-12 w-56 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden z-30">
+                <button onclick="closeMenu(); document.getElementById('file-input').click()" class="w-full px-4 py-3 text-left text-sm text-zinc-200 hover:bg-zinc-800 flex items-center gap-3 transition">
+                    <i class="fa-solid fa-images text-rose-400 w-4 text-center"></i>
+                    <span>Gallery se Photo Chunein</span>
+                </button>
+                <button onclick="closeMenu(); openTrashModal()" class="w-full px-4 py-3 text-left text-sm text-zinc-200 hover:bg-zinc-800 flex items-center justify-between border-t border-zinc-800 transition">
+                    <span class="flex items-center gap-3">
+                        <i class="fa-solid fa-trash-can text-amber-400 w-4 text-center"></i>
+                        <span>Trash (Recycle Bin)</span>
+                    </span>
+                    <span id="trash-badge" class="text-[11px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+        <input id="file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(event)">
+    </header>
+
+    <!-- Main Gallery Area -->
+    <main class="flex-1 p-4 max-w-5xl w-full mx-auto">
+        <!-- Empty State -->
+        <div id="empty-state" class="flex flex-col items-center justify-center text-center py-24 px-4">
+            <div class="w-20 h-20 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 text-zinc-600">
+                <i class="fa-regular fa-image text-3xl"></i>
+            </div>
+            <h2 class="text-lg font-semibold text-zinc-200">Abhi koi photo nahi hai</h2>
+            <p class="text-sm text-zinc-500 mt-1 mb-6 max-w-xs">Upar <b>Add Photo</b> button par click karke apni gallery se photos chun kar save karein.</p>
+            <button onclick="document.getElementById('file-input').click()" class="px-6 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-medium transition flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up text-rose-400"></i>
+                <span>Gallery se Photo Chunein</span>
+            </button>
+        </div>
+
+        <!-- Photo Grid -->
+        <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 hidden"></div>
+    </main>
+
+    <!-- Multi-Select Action Bar -->
+    <div id="select-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-zinc-900 border border-zinc-700 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 hidden">
+        <span id="selected-count" class="text-sm font-medium text-zinc-200 whitespace-nowrap">0 Selected</span>
+        <button onclick="deleteSelectedPhotos()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-trash"></i> Delete Selected
+        </button>
+        <button onclick="clearSelection()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+            Cancel
+        </button>
+    </div>
+
+    <!-- Fullscreen Photo Viewer Modal -->
+    <div id="viewer-modal" class="fixed inset-0 z-50 bg-black/95 hidden flex flex-col">
+        <div class="flex items-center justify-between p-4 border-b border-zinc-900">
+            <span id="viewer-title" class="text-sm text-zinc-300 truncate max-w-[75%]">Photo</span>
+            <button onclick="closeViewer()" class="w-9 h-9 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+            <img id="viewer-img" src="" alt="Preview" class="max-w-full max-h-full rounded-lg object-contain transition-all duration-200">
+        </div>
+        <!-- Bottom Action Bar (Share, Like, Edit, Delete) -->
+        <div class="bg-zinc-950/90 border-t border-zinc-900 px-6 py-3 flex items-center justify-around max-w-md w-full mx-auto">
+            <button id="viewer-share-btn" class="flex flex-col items-center gap-1 text-zinc-300 hover:text-white active:scale-95 transition">
+                <i class="fa-solid fa-share-nodes text-base"></i>
+                <span class="text-[11px]">Share</span>
+            </button>
+            <button id="viewer-like-btn" class="flex flex-col items-center gap-1 text-zinc-300 hover:text-rose-400 active:scale-95 transition">
+                <i id="viewer-like-icon" class="fa-regular fa-heart text-base"></i>
+                <span class="text-[11px]">Like</span>
+            </button>
+            <button id="viewer-edit-btn" class="flex flex-col items-center gap-1 text-zinc-300 hover:text-amber-400 active:scale-95 transition">
+                <i class="fa-solid fa-pen-to-square text-base"></i>
+                <span class="text-[11px]">Edit</span>
+            </button>
+            <button id="viewer-delete-btn" class="flex flex-col items-center gap-1 text-zinc-300 hover:text-rose-500 active:scale-95 transition">
+                <i class="fa-solid fa-trash text-base"></i>
+                <span class="text-[11px]">Delete</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Trash (Recycle Bin) Modal -->
+    <div id="trash-modal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can text-amber-400"></i>
+                    <h2 class="font-semibold text-base">Trash (Recycle Bin)</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="emptyTrash()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 text-xs font-medium transition">
+                        Empty Trash
+                    </button>
+                    <button onclick="closeTrashModal()" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="trash-grid" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Photo Editor Modal (Crop & Color Grading) -->
+    <div id="editor-modal" class="fixed inset-0 z-50 bg-zinc-950 hidden flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-zinc-950/95">
+            <button onclick="closeEditor()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
+                Cancel
+            </button>
+            <h2 class="font-semibold text-sm text-white">Edit Photo</h2>
+            <button onclick="saveEditedPhoto()" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-xs font-semibold text-white transition">
+                Save
+            </button>
+        </div>
+
+        <!-- Live Canvas Preview -->
+        <div class="flex-1 flex items-center justify-center p-4 overflow-hidden bg-black">
+            <canvas id="editor-canvas" class="max-w-full max-h-full rounded-lg shadow-2xl object-contain"></canvas>
+        </div>
+
+        <!-- Editor Controls -->
+        <div class="bg-zinc-900 border-t border-zinc-800 p-4 space-y-4 max-h-[42vh] overflow-y-auto">
+            <!-- Tabs -->
+            <div class="flex items-center gap-2 border-b border-zinc-800 pb-2">
+                <button id="tab-color-btn" onclick="switchEditorTab('color')" class="flex-1 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-sliders mr-1.5 text-rose-400"></i>Color Grading
+                </button>
+                <button id="tab-crop-btn" onclick="switchEditorTab('crop')" class="flex-1 py-1.5 rounded-lg bg-transparent text-zinc-400 hover:text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-crop-simple mr-1.5 text-amber-400"></i>Crop
+                </button>
+            </div>
+
+            <!-- Color Grading Panel -->
+            <div id="panel-color" class="space-y-3">
+                <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                    <label class="space-y-1">
+                        <div class="flex justify-between text-zinc-300"><span>Brightness</span><span id="val-brightness">100%</span></div>
+                        <input id="ctrl-brightness" type="range" min="40" max="180" value="100" oninput="updateEditorCanvas()" class="w-full accent-rose-500">
+                    </label>
+                    <label class="space-y-1">
+                        <div class="flex justify-between text-zinc-300"><span>Contrast</span><span id="val-contrast">100%</span></div>
+                        <input id="ctrl-contrast" type="range" min="40" max="180" value="100" oninput="updateEditorCanvas()" class="w-full accent-rose-500">
+                    </label>
+                    <label class="space-y-1">
+                        <div class="flex justify-between text-zinc-300"><span>Saturation</span><span id="val-saturate">100%</span></div>
+                        <input id="ctrl-saturate" type="range" min="0" max="220" value="100" oninput="updateEditorCanvas()" class="w-full accent-rose-500">
+                    </label>
+                    <label class="space-y-1">
+                        <div class="flex justify-between text-zinc-300"><span>Warmth</span><span id="val-sepia">0%</span></div>
+                        <input id="ctrl-sepia" type="range" min="0" max="100" value="0" oninput="updateEditorCanvas()" class="w-full accent-amber-500">
+                    </label>
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <button onclick="applyColorPreset('normal')" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] whitespace-nowrap">Normal</button>
+                    <button onclick="applyColorPreset('vivid')" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] whitespace-nowrap">Vivid</button>
+                    <button onclick="applyColorPreset('bw')" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] whitespace-nowrap">B&amp;W</button>
+                    <button onclick="applyColorPreset('warm')" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] whitespace-nowrap">Warm</button>
+                    <button onclick="applyColorPreset('cool')" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] whitespace-nowrap">Moody</button>
+                </div>
+            </div>
+
+            <!-- Crop Panel -->
+            <div id="panel-crop" class="hidden space-y-2">
+                <p class="text-[11px] text-zinc-400">Aspect Ratio chunein (photo center se crop hoga):</p>
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="setCropRatio('original')" id="crop-original" class="py-2 rounded-xl bg-rose-600/20 border border-rose-500 text-xs font-medium text-rose-300 transition">Original</button>
+                    <button onclick="setCropRatio('1:1')" id="crop-1:1" class="py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-300 transition">1:1</button>
+                    <button onclick="setCropRatio('4:3')" id="crop-4:3" class="py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-300 transition">4:3</button>
+                    <button onclick="setCropRatio('16:9')" id="crop-16:9" class="py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-300 transition">16:9</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white shadow-xl hidden transition-all"></div>
+
+    <!-- Direct Share Options Modal (WhatsApp, Bluetooth/System Share, Save to File) -->
+    <div id="share-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-4" onclick="closeShareModal()">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                <h3 class="font-semibold text-sm text-white">Share Photo</h3>
+                <button onclick="closeShareModal()" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+            <button onclick="shareViaWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition active:scale-95">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Open WhatsApp</span>
+            </button>
+            <button onclick="shareViaNativeSystem()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition active:scale-95">
+                <i class="fa-solid fa-up-right-from-square text-base"></i>
+                <span>Open in Other App (Share Sheet)</span>
+            </button>
+            <button onclick="downloadActiveSharePhoto()" class="w-full py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-95">
+                <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                <span>Save to Files (Download)</span>
+            </button>
+            <p class="text-[11px] text-zinc-500 text-center pt-1">Note: Mobile par kisi bhi doosre app (WhatsApp, Bluetooth, Telegram, etc.) mein photo kholne ke liye "Open in Other App" chunein.</p>
+        </div>
+    </div>
+
+    <script>
+        // Setup inline PWA Manifest so browsers recognize this as an installable app
+        (function setupManifest() {
+            const manifest = {
+                name: 'Kalpa Gallery',
+                short_name: 'Kalpa Gallery',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#09090b',
+                theme_color: '#09090b',
+                icons: [
+                    {
+                        src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#e11d48"/><text x="50%" y="56%" font-size="92" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">K</text></svg>'),
+                        sizes: '192x192',
+                        type: 'image/svg+xml'
+                    },
+                    {
+                        src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="108" fill="#9333ea"/><text x="50%" y="56%" font-size="250" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">K</text></svg>'),
+                        sizes: '512x512',
+                        type: 'image/svg+xml'
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const link = document.getElementById('pwa-manifest');
+            if (link) link.href = URL.createObjectURL(blob);
+        })();
+
+        const DB_NAME = 'KalpaGalleryDB';
+        const DB_VERSION = 1;
+        const STORE_PHOTOS = 'photos';
+        const STORE_TRASH = 'trash';
+        const STORAGE_KEY = 'kalpa_simple_photos';
+        const TRASH_KEY = 'kalpa_simple_trash';
+        let db = null;
+        let photos = [];
+        let trashPhotos = [];
+        let selectedIds = new Set();
+
+        // Open IndexedDB for permanent, large-capacity storage
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = function (e) {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_PHOTOS)) {
+                        database.createObjectStore(STORE_PHOTOS, { keyPath: 'id' });
+                    }
+                    if (!database.objectStoreNames.contains(STORE_TRASH)) {
+                        database.createObjectStore(STORE_TRASH, { keyPath: 'id' });
+                    
